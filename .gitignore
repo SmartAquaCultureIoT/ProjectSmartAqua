@@ -1,9 +1,25 @@
+<<<<<<< HEAD
 .env
+<<<<<<< HEAD
 docker/.env
 .pio/
 firmware/.pio/
 firmware/.vscode/
+=======
+Docker/ .env
+*.env
+.pio/
+firmware/.pio/
+>>>>>>> 648c0fb (Docker Masuk)
 *.elf
 *.bin
 __pycache__/
 *.pyc
+<<<<<<< HEAD
+=======
+module/
+>>>>>>> 798f3e1 (Add initial project files including configuration, firmware, and gateway scripts)
+=======
+node_modules/
+docker/mosquitto/config/passwords.txt
+>>>>>>> 648c0fb (Docker Masuk)

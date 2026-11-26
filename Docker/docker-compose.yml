@@ -1,0 +1,108 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: aqua-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "8883:8883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/password.txt:/mosquitto/config/password.txt:ro
+      # - ./mosquitto/certs:/mosquitto/certs:ro
+      - mosquitto_data:/mosquitto/data
+    networks:
+      - aqua-net
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: aqua-influxdb
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUX_USER:-admin}
+      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUX_PASSWORD:-aquaculture}
+      - DOCKER_INFLUXDB_INIT_ORG=${INFLUX_ORG:-smartaquaculture}
+      - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUX_BUCKET:-aqua_telemetry}
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUX_TOKEN:-aqua-secret-token-smart-aqua-iot}
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    networks:
+      - aqua-net
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: aqua-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin12345}
+      - INFLUX_ORG=${INFLUX_ORG:-smartaquaculture}
+      - INFLUX_BUCKET=${INFLUX_BUCKET:-aqua_telemetry}
+      - INFLUX_TOKEN=${INFLUX_TOKEN:-aqua-secret-token-smart-aqua-iot}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - influxdb
+    networks:
+      - aqua-net
+
+  gateway:
+    build:
+      context: ../Gateway
+      dockerfile: Dockerfile
+    container_name: aqua-gateway
+    restart: unless-stopped
+    profiles: ["app"]
+    environment:
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
+      - MQTT_USER=gateway_worker
+      - MQTT_PASS=${MQTT_GATEWAY_PASS:-pass_gateway_bengkulu}
+      - INFLUX_URL=http://influxdb:8086
+      - INFLUX_TOKEN=${INFLUX_TOKEN:-aqua-secret-token-smart-aqua-iot}
+      - INFLUX_ORG=${INFLUX_ORG:-smartaquaculture}
+      - INFLUX_BUCKET=${INFLUX_BUCKET:-aqua_telemetry}
+    depends_on:
+      - mosquitto
+      - influxdb
+    networks:
+      - aqua-net
+
+  backend:
+    build:
+      context: ../BackEnd
+      dockerfile: Dockerfile
+    container_name: aqua-backend
+    restart: unless-stopped
+    profiles: ["app"]
+    ports:
+      - "8080:8080"
+    environment:
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
+      - MQTT_USER=backend_api
+      - MQTT_PASS=${MQTT_BACKEND_PASS:-pass_backend_bengkulu}
+      - INFLUX_URL=http://influxdb:8086
+      - INFLUX_TOKEN=${INFLUX_TOKEN:-aqua-secret-token-smart-aqua-iot}
+      - INFLUX_ORG=${INFLUX_ORG:-smartaquaculture}
+      - INFLUX_BUCKET=${INFLUX_BUCKET:-aqua_telemetry}
+    depends_on:
+      - mosquitto
+      - influxdb
+    networks:
+      - aqua-net
+
+volumes:
+  mosquitto_data:
+  influxdb_data:
+  grafana_data:
+
+networks:
+  aqua-net:
+    driver: bridge
