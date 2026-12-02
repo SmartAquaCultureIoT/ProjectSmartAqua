@@ -1,8 +1,17 @@
 {$DOMAIN:localhost} {
+	# API REST AquaMini — /api/*
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+	redir /api /api/
+
+	# Halaman kontrol pakan — /kontrol/*
 	handle_path /kontrol/* {
 		reverse_proxy control:8080
 	}
 	redir /kontrol /kontrol/
+
+	# Dashboard Grafana — semua path lainnya
 	handle {
 		reverse_proxy grafana:3000
 	}

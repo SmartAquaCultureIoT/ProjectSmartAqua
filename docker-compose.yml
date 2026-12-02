@@ -92,6 +92,33 @@ services:
     volumes:
       - control-data:/data
 
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      influxdb:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: kolam-org
+      INFLUX_BUCKET: kolam
+      MQTT_HOST: mosquitto
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      API_USER: ${API_USER:?isi API_USER di .env}
+      API_PASSWORD: ${API_PASSWORD_HASH:?isi API_PASSWORD_HASH di .env}
+      JWT_SECRET: ${JWT_SECRET:?isi JWT_SECRET di .env}
+    volumes:
+      - api-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -130,3 +157,4 @@ volumes:
   control-data:
   caddy-data:
   caddy-config:
+  api-data:
