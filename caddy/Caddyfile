@@ -1,0 +1,9 @@
+{$DOMAIN:localhost} {
+	handle_path /kontrol/* {
+		reverse_proxy control:8080
+	}
+	redir /kontrol /kontrol/
+	handle {
+		reverse_proxy grafana:3000
+	}
+}

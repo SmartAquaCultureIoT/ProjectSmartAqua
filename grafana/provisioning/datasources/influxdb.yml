@@ -1,0 +1,15 @@
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB Kolam
+    uid: influxdb-kolam
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    isDefault: true
+    jsonData:
+      version: Flux
+      organization: kolam-org
+      defaultBucket: kolam
+    secureJsonData:
+      token: $INFLUX_TOKEN

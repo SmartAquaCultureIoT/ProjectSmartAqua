@@ -1,0 +1,132 @@
+name: kolam
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    environment:
+      MQTT_USER: ${MQTT_USER:?isi MQTT_USER di .env}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?isi MQTT_PASSWORD di .env}
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    # Membuat file kata sandi tiap start, lalu menjalankan broker.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        rm -f /mosquitto/data/passwd
+        touch /mosquitto/data/passwd
+        mosquitto_passwd -b /mosquitto/data/passwd "$$MQTT_USER" "$$MQTT_PASSWORD"
+        chown mosquitto:mosquitto /mosquitto/data/passwd 2>/dev/null || true
+        exec mosquitto -c /mosquitto/config/mosquitto.conf
+
+  influxdb:
+    image: influxdb:2.7
+    restart: unless-stopped
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_USER:?isi INFLUX_USER di .env}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD:?isi INFLUX_PASSWORD di .env}
+      DOCKER_INFLUXDB_INIT_ORG: kolam-org
+      DOCKER_INFLUXDB_INIT_BUCKET: kolam
+      DOCKER_INFLUXDB_INIT_RETENTION: 90d
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN:?isi INFLUX_TOKEN di .env}
+    volumes:
+      - influx-data:/var/lib/influxdb2
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  telegraf:
+    image: telegraf:1.34
+    restart: unless-stopped
+    depends_on:
+      influxdb:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?isi GRAFANA_ADMIN_PASSWORD di .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: https://${DOMAIN:-localhost}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/kolam.json
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?isi TELEGRAM_BOT_TOKEN di .env}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:?isi TELEGRAM_CHAT_ID di .env}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  control:
+    build: ./control
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      CONTROL_USER: ${CONTROL_USER:?isi CONTROL_USER di .env}
+      CONTROL_PASSWORD: ${CONTROL_PASSWORD:?isi CONTROL_PASSWORD di .env}
+      KOLAM_ID: "1"
+      DATA_FILE: /data/jadwal.json
+    volumes:
+      - control-data:/data
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - grafana
+      - control
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # Pengirim data tiruan untuk uji tanpa ESP32. Jalankan: docker compose --profile simulasi up -d simulator
+  simulator:
+    profiles: ["simulasi"]
+    image: python:3.12-slim
+    depends_on:
+      - mosquitto
+    environment:
+      TZ: Asia/Jakarta
+      MQTT_HOST: mosquitto
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+    volumes:
+      - ./simulator:/app:ro
+    command: sh -c "pip install -q 'paho-mqtt>=2.0' && python /app/simulator.py"
+
+volumes:
+  mosquitto-data:
+  influx-data:
+  grafana-data:
+  control-data:
+  caddy-data:
+  caddy-config:

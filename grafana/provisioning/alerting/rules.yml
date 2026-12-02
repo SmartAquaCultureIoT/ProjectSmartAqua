@@ -1,0 +1,344 @@
+# Aturan alert kolam. Ambang suhu (25-32 C) mengacu pada pembesaran nila; ubah sesuai ikan mitra.
+apiVersion: 1
+groups:
+- orgId: 1
+  name: kolam
+  folder: Smart Aquaculture
+  interval: 1m
+  rules:
+  - uid: kolam_suhu_tinggi
+    title: Suhu air terlalu tinggi
+    condition: C
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+    annotations:
+      summary: Suhu air di atas 32 C selama 5 menit.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: influxdb-kolam
+      model:
+        refId: A
+        query: 'from(bucket: "kolam") |> range(start: -5m) |> filter(fn: (r) => r._measurement == "telemetri" and r._field == "suhu") |> last()'
+        datasource:
+          type: influxdb
+          uid: influxdb-kolam
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        datasource:
+          type: __expr__
+          uid: __expr__
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 32
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: kolam_suhu_rendah
+    title: Suhu air terlalu rendah
+    condition: C
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+    annotations:
+      summary: Suhu air di bawah 25 C selama 5 menit.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: influxdb-kolam
+      model:
+        refId: A
+        query: 'from(bucket: "kolam") |> range(start: -5m) |> filter(fn: (r) => r._measurement == "telemetri" and r._field == "suhu") |> last()'
+        datasource:
+          type: influxdb
+          uid: influxdb-kolam
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        datasource:
+          type: __expr__
+          uid: __expr__
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 25
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: kolam_stok_menipis
+    title: Stok pakan menipis
+    condition: C
+    for: 2m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: Sensor IR menandakan wadah pakan hampir kosong.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: influxdb-kolam
+      model:
+        refId: A
+        query: 'from(bucket: "kolam") |> range(start: -5m) |> filter(fn: (r) => r._measurement == "telemetri" and r._field == "pakan_rendah") |> last()'
+        datasource:
+          type: influxdb
+          uid: influxdb-kolam
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        datasource:
+          type: __expr__
+          uid: __expr__
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.5
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: kolam_sensor_rusak
+    title: Sensor suhu bermasalah
+    condition: C
+    for: 1m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: Sensor DS18B20 tidak terbaca. Periksa kabel dan resistor pull-up.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: influxdb-kolam
+      model:
+        refId: A
+        query: 'from(bucket: "kolam") |> range(start: -5m) |> filter(fn: (r) => r._measurement == "telemetri" and r._field == "sensor_ok") |> last()'
+        datasource:
+          type: influxdb
+          uid: influxdb-kolam
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        datasource:
+          type: __expr__
+          uid: __expr__
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 0.5
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: kolam_offline
+    title: Perangkat kolam offline
+    condition: C
+    for: 1m
+    noDataState: Alerting
+    execErrState: Error
+    labels:
+      severity: critical
+    annotations:
+      summary: Tidak ada data dari ESP32 selama 3 menit. Periksa listrik dan Wi-Fi.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: influxdb-kolam
+      model:
+        refId: A
+        query: 'from(bucket: "kolam") |> range(start: -3m) |> filter(fn: (r) => r._measurement == "telemetri" and r._field == "suhu") |> count()'
+        datasource:
+          type: influxdb
+          uid: influxdb-kolam
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        datasource:
+          type: __expr__
+          uid: __expr__
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: kolam_pakan_terlewat
+    title: Tidak ada catatan pakan 12 jam
+    condition: C
+    for: 5m
+    noDataState: Alerting
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: Tidak ada pakan tercatat dalam 12 jam. Periksa jadwal dan servo.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 43200
+        to: 0
+      datasourceUid: influxdb-kolam
+      model:
+        refId: A
+        query: 'from(bucket: "kolam") |> range(start: -12h) |> filter(fn: (r) => r._measurement == "pakan" and r._field == "durasi_ms") |> count()'
+        datasource:
+          type: influxdb
+          uid: influxdb-kolam
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        datasource:
+          type: __expr__
+          uid: __expr__
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: kolam_kekeruhan_tinggi
+    title: Air keruh
+    condition: C
+    for: 3m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: Indeks kekeruhan di atas 50 selama 3 menit. Periksa kondisi air.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: influxdb-kolam
+      model:
+        refId: A
+        query: 'from(bucket: "kolam") |> range(start: -5m) |> filter(fn: (r) => r._measurement == "telemetri" and r._field == "turbidity_idx") |> last()'
+        datasource:
+          type: influxdb
+          uid: influxdb-kolam
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        datasource:
+          type: __expr__
+          uid: __expr__
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 50
+        datasource:
+          type: __expr__
+          uid: __expr__

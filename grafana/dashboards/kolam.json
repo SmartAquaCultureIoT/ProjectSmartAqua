@@ -1,0 +1,389 @@
+{
+  "uid": "kolam-utama",
+  "title": "AquaMini – Smart Aquaculture",
+  "description": "Pemantauan suhu dan kekeruhan air serta pemberi pakan ikan otomatis – Universitas Bengkulu",
+  "tags": ["kolam", "aquamini", "iot"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "10s",
+  "time": { "from": "now-6h", "to": "now" },
+  "graphTooltip": 1,
+  "panels": [
+
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Status Terkini",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }
+    },
+
+    {
+      "id": 1,
+      "title": "Suhu Air",
+      "type": "stat",
+      "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+      "gridPos": { "x": 0, "y": 1, "w": 5, "h": 5 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+          "query": "from(bucket: \"kolam\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"telemetri\" and r._field == \"suhu\") |> last()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "noValue": "Tidak ada data",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "#1F60C4", "value": null },
+              { "color": "green",   "value": 25 },
+              { "color": "red",     "value": 32.01 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^_value$/", "values": false },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "text": { "titleSize": 14, "valueSize": 32 }
+      }
+    },
+
+    {
+      "id": 2,
+      "title": "Kekeruhan Air",
+      "type": "stat",
+      "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+      "gridPos": { "x": 5, "y": 1, "w": 5, "h": 5 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+          "query": "from(bucket: \"kolam\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"telemetri\" and r._field == \"turbidity_idx\") |> last()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "noValue": "Tidak ada data",
+          "displayName": "Indeks Kekeruhan",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green",  "value": null },
+              { "color": "yellow", "value": 35 },
+              { "color": "red",    "value": 50 }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^_value$/", "values": false },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "text": { "titleSize": 14, "valueSize": 32 },
+        "orientation": "auto"
+      }
+    },
+
+    {
+      "id": 11,
+      "title": "Tingkat Kekeruhan",
+      "type": "gauge",
+      "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+      "gridPos": { "x": 10, "y": 1, "w": 4, "h": 5 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+          "query": "from(bucket: \"kolam\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"telemetri\" and r._field == \"turbidity_idx\") |> last()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "max": 100,
+          "noValue": "--",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green",  "value": null },
+              { "color": "yellow", "value": 35 },
+              { "color": "red",    "value": 50 }
+            ]
+          },
+          "mappings": [
+            { "type": "range", "options": { "from": 0,  "to": 34, "result": { "text": "Jernih" } } },
+            { "type": "range", "options": { "from": 35, "to": 49, "result": { "text": "Agak Keruh" } } },
+            { "type": "range", "options": { "from": 50, "to": 100,"result": { "text": "Keruh" } } }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^_value$/", "values": false },
+        "showThresholdLabels": true,
+        "showThresholdMarkers": true,
+        "text": {}
+      }
+    },
+
+    {
+      "id": 3,
+      "title": "Stok Pakan",
+      "type": "stat",
+      "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+      "gridPos": { "x": 14, "y": 1, "w": 5, "h": 5 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+          "query": "from(bucket: \"kolam\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"telemetri\" and r._field == \"pakan_rendah\") |> last()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Tidak ada data",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] },
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "✔ Cukup",  "color": "green", "index": 0 } } },
+            { "type": "value", "options": { "1": { "text": "⚠ Menipis","color": "red",   "index": 1 } } }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^_value$/", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": { "titleSize": 14, "valueSize": 28 }
+      }
+    },
+
+    {
+      "id": 4,
+      "title": "Status Perangkat",
+      "type": "stat",
+      "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+      "gridPos": { "x": 19, "y": 1, "w": 5, "h": 5 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+          "query": "from(bucket: \"kolam\") |> range(start: -3m) |> filter(fn: (r) => r._measurement == \"telemetri\" and r._field == \"suhu\") |> count()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Offline",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }] },
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 1, "to": 100000,
+                "result": { "text": "🟢 Online", "color": "green", "index": 0 }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^_value$/", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": { "titleSize": 14, "valueSize": 24 }
+      }
+    },
+
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Grafik Tren",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 6, "w": 24, "h": 1 }
+    },
+
+    {
+      "id": 5,
+      "title": "Suhu Air – Tren (batas 25–32 °C)",
+      "type": "timeseries",
+      "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+      "gridPos": { "x": 0, "y": 7, "w": 12, "h": 9 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+          "query": "from(bucket: \"kolam\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"telemetri\" and r._field == \"suhu\") |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "dashed+area" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "transparent", "value": null },
+              { "color": "red",         "value": 32 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": { "mode": "single", "sort": "none" },
+        "legend": { "showLegend": false }
+      }
+    },
+
+    {
+      "id": 6,
+      "title": "Kekeruhan Air – Tren (ambang 50)",
+      "type": "timeseries",
+      "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+      "gridPos": { "x": 12, "y": 7, "w": 12, "h": 9 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+          "query": "from(bucket: \"kolam\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"telemetri\" and r._field == \"turbidity_idx\") |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "displayName": "Indeks Kekeruhan",
+          "min": 0,
+          "max": 100,
+          "color": { "mode": "fixed", "fixedColor": "#37872D" },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": { "mode": "dashed+area" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "transparent", "value": null },
+              { "color": "red",         "value": 50 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": { "mode": "single", "sort": "none" },
+        "legend": { "showLegend": false }
+      }
+    },
+
+    {
+      "id": 30,
+      "type": "row",
+      "title": "Riwayat Pakan & Kontrol",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 1 }
+    },
+
+    {
+      "id": 7,
+      "title": "Riwayat Pakan",
+      "type": "table",
+      "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+      "gridPos": { "x": 0, "y": 17, "w": 18, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-kolam" },
+          "query": "from(bucket: \"kolam\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"pakan\") |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> keep(columns: [\"_time\", \"sumber\", \"durasi_ms\"]) |> sort(columns: [\"_time\"], desc: true)"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": { "show": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": { "type": "auto" }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "_time" },
+            "properties": [
+              { "id": "displayName", "value": "Waktu" },
+              { "id": "unit",        "value": "time:YYYY-MM-DD HH:mm:ss" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "sumber" },
+            "properties": [{ "id": "displayName", "value": "Sumber" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "durasi_ms" },
+            "properties": [
+              { "id": "displayName", "value": "Durasi (ms)" },
+              { "id": "unit",        "value": "ms" }
+            ]
+          }
+        ]
+      }
+    },
+
+    {
+      "id": 8,
+      "title": "Kontrol Pakan",
+      "type": "text",
+      "gridPos": { "x": 18, "y": 17, "w": 6, "h": 8 },
+      "options": {
+        "mode": "markdown",
+        "content": "## 🎛️ Kontrol\n\nAtur jadwal dan beri pakan manual:\n\n---\n\n### [🔗 Buka Halaman Kontrol](/kontrol/)\n\n---\n\n*Memerlukan kata sandi pemilik.*\n\n**Topik MQTT perintah:**\n`kolam/1/perintah`"
+      }
+    }
+
+  ],
+  "templating": { "list": [] },
+  "annotations": { "list": [] }
+}
