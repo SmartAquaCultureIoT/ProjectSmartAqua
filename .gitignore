@@ -15,4 +15,5 @@ __pycache__/
 *.pyc
 module/
 
-.vscode/
+.vscode/.DS_Store
+**/.DS_Store
